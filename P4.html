@@ -1,0 +1,449 @@
+<html lang ="en">
+
+<head>
+        <meta charset="UTF-8">
+        <title>BlackJack</title>
+</head>
+
+<body>
+        <header><h1>BlackJack</h1></header>
+    <h2>Dealer: <span id="dealer-sum"></span></h2>
+        <div id="dealer-cards">
+            
+        </div>
+
+    <h2>You: <span id="your-sum"></span></h2>
+        <div id="your-cards">
+            
+        </div>
+
+        <p id="results"></p>
+
+                <style type="text/css">
+                        body {
+                                background-color: #eee;
+                                text-align: center;
+                        }
+
+                        .card {
+                                width: 5em;
+                                height: 7em;
+                                background-color: white;
+                                box-shadow: 0 0.0625em 0.125em rgba(0, 0, 0, 0.15);
+                                border-radius: 0.25em;
+                        }
+                            hit {
+                                width: 125px;
+                                height: 175px;
+                                margin: 1px;
+                        }
+                            stay {
+                                width: 125px;
+                                height: 175px;
+                                margin: 1px;
+                        }
+                </style>
+                <button id="hit" onclick="hitFunction()">Hit</button>
+                <button id="stay" onclick="Play()">Stay</button>
+        <script type="text/javascript">
+
+            const Suits =  ["h", "d", "s", "c"];
+            const Value = ["A", 2, 3, 4, 5, 6, 7, 8, 9, 10, "J", "Q", "K"];  
+            
+            var incrementor = 0;
+            var dealCardCount = 0;
+	    var playerCardCount = 0;
+             let canhit = false;
+
+               
+                class Deck {
+                        constructor(cards = NewDeck()) {
+                                this.cards = cards
+                        }
+
+                    shuffle() {
+                        for (let i = this.cards.length - 1; i > 0; i --) {
+                            const newIndex = Math.floor(Math.random() * (i + 1))
+                            const oldIndex = this.cards[newIndex]
+                            this.cards[newIndex] = this.cards[i]
+                            this.cards[i] = oldIndex
+
+                        }
+                    }
+                }
+
+                class Cards {
+                        constructor(suit, value) {
+                            this.suit = suit;
+                            this.value = value;
+                        }
+                        getImageUrl() {
+                            let cardValue = this.value;
+
+                            if (cardValue === 10) {
+                                cardValue = "10";
+                            }
+                            else if (["J", "Q", "K", "A"].includes(cardValue)) {
+                                
+                            }
+                            else {
+                                cardValue = String(cardValue);
+                            }
+                            return `/cards/${cardValue.toLowerCase()}${this.suit.toLowerCase()}.png`;
+                        }
+                }
+
+                 class Node {
+                    constructor(val) {
+                        this.val=val
+                        this.next=null
+                    }
+                }
+                class LinkedList {
+                    constructor() {
+                        this.head=null
+                    }
+                    append(val) {
+                        let newnode = new Node(val)
+                        if (!this.head) {
+                            this.head = newnode
+                            return
+                        }
+                        let current = this.head
+                        while(current.next)
+                        {
+                            current = current.next
+                        }
+                        current.next = newnode
+                    }
+                }
+
+                class Dealer {
+                    constructor () {
+                        this.hand = new LinkedList();
+                    }  
+                        addCards(list) {
+                            let current = list.head;
+                            while (current) {
+                                this.hand.append(current.val);
+                                current = current.next;
+                            }
+                        }
+
+                        showHand() {
+                            console.log(this.hand);
+                        }
+
+                        calculateSum() {
+                        let sum = 0;
+                        let numAces = 0;
+                        let currentnode = this.hand.head;
+
+                        while(currentnode) {
+                            let cardval = currentnode.val.value;
+
+                            if(["J", "Q", "K"].includes(cardval)) { 
+                                sum = sum + 10;
+                            }
+                            else if (cardval === "A") {
+                                if (sum + 11 > 21) {
+                                    sum = sum + 1
+                                }
+                                else {
+                                    sum = sum + 11;
+                                }
+                                numAces = numAces + 1;
+                                dealAceCount = dealAceCount + 1;
+                            }
+                            else {
+                                sum = sum + parseInt(cardval);
+                            }
+                            currentnode = currentnode.next;
+                        }
+
+                        while(sum > 21 && numAces > 0) {
+                            sum = sum - 10;
+                            numAces = numAces - 1
+                            dealAceCount = dealAceCount - 1;
+                        }
+                        return sum;
+                    }
+                    }
+
+                class Player {
+                    constructor(name) {
+                        this.name = name;
+                        this.hand = new LinkedList();
+                    }
+                    
+                    addCards(list) {
+                        let current = list.head;
+
+                        while (current) {
+                            this.hand.append(current.val);
+                            current = current.next;
+                        }
+                    }
+
+                    showHand() {
+                        console.log(this.hand);
+                    }
+
+                    calculateSum() {
+                        let sum = 0;
+                        let numAces = 0;
+                        let currentnode = this.hand.head;
+
+                        while(currentnode) {
+                            let cardval = currentnode.val.value;
+
+                            if(["J", "Q", "K"].includes(cardval)) { 
+                                sum = sum + 10;
+                            }
+                            else if (cardval === "A") {
+                                sum = sum + 11;
+                                numAces = numAces + 1;
+                            }
+                            else {
+                                sum = sum + parseInt(cardval);
+                            }
+                            currentnode = currentnode.next;
+                        }
+                         while(sum > 21 && numAces > 0) {
+                            sum = sum - 10;
+                            numAces = numAces - 1
+                        }
+                        return sum;
+                    }
+                }
+
+                 const deck = new Deck();
+
+                 let dealer = new Dealer();
+                 let player = new Player("Player 1");
+
+                 main();
+
+                function renderCard(card, containerId) {
+                    cardImg = document.createElement("img");
+                    cardImg.src = card.getImageUrl();
+                    cardImg.classList.add("card");
+
+                    const container = document.getElementById(containerId);
+                    container.append(cardImg);
+                }
+
+                function renderInitialDealerCards(dealerCard1, dealerCard2) {
+                    const dealerCardsDiv = document.getElementById("dealer-cards");
+
+                    dealerCardsDiv.innerHTML = '';
+
+                    const hiddenCardImg = document.createElement("img");
+                    hiddenCardImg.src = "/cards/back.png";
+                    hiddenCardImg.classList.add("card");
+                    hiddenCardImg.id = "hidden-card";
+
+                    const upCardImg = document.createElement("img");
+                    upCardImg.src = dealerCard2.getImageUrl();
+                    upCardImg.classList.add("card");
+
+                    dealerCardsDiv.append(hiddenCardImg);
+                    dealerCardsDiv.append(upCardImg);
+                }
+
+                function flipDealerCard(card) {
+                    const hiddenCard = document.getElementById("hidden-card");
+                    
+                    if (hiddenCard) {
+                        hiddenCard.src = card.getImageUrl();
+                        hiddenCard.id = '';
+                    }
+                }
+
+                // flatMap combine the functions of flat and map to combine multiple arrays into one array
+                function NewDeck() {
+                 return Suits.flatMap(suit => {
+                    return Value.map(value => {
+                        return new Cards(suit, value)
+                    })
+                 })
+                }                
+
+                function newHand() {
+
+                    let list = new LinkedList()
+
+                    for(let i = 0; i <= deck.cards.length - 1 && i < 2; i++ ) {
+
+                        let drawncard = deck.cards[incrementor]
+                        list.append(drawncard)
+                        incrementor ++;
+                        
+                    }
+                    return list;
+                   
+                }
+
+                function drawCard(target) {
+                    let drawcard = deck.cards[incrementor];
+                    target.hand.append(drawcard);
+                    incrementor ++;
+                    return drawcard;
+                }
+
+                function dealerDraw() {
+                    let dealersum = dealer.calculateSum();
+
+                    if (dealersum === 21) {
+                        return;
+                    }
+
+                     while(dealersum < 17) {
+			            dealerCardCount = dealerCardCount + 1;
+                        const newCard = drawCard(dealer);
+                        renderCard(newCard, "dealer-cards");
+
+                        dealersum = dealer.calculateSum();
+                        document.getElementById("dealer-sum").innerHTML = dealersum;                    
+                   }
+
+                }
+
+                function hitFunction() {
+                    if (!canhit) {
+                        return;
+                    }
+			        playerCardCount = playerCardCount + 1;
+                    const newcard = drawCard(player);
+                    renderCard(newcard, "your-cards");
+
+                    let playersum = player.calculateSum();
+                    document.getElementById("your-sum").innerHTML = playersum;
+
+                    if (playersum > 21) { 
+                        canhit = false;
+                        document.getElementById("results").innerHTML = "You Busted Dealer Wins";
+                        document.getElementById("hit").disabled = true;
+                        document.getElementById("stay").disabled = true;
+                    }
+                }
+
+
+            function Deal() {
+
+		            dealer = new Dealer();
+		            player = new Player("Player 1");
+                    canhit = true;
+		            dealAceCount = 0;
+
+                    document.getElementById("dealer-cards").innerHTML = '';
+                    document.getElementById("your-cards").innerHTML = '';
+
+                    const dealerCard1 = drawCard(dealer);
+                    const dealerCard2 = drawCard(dealer);
+                    const playerCard1 = drawCard(player);
+                    const playerCard2 = drawCard(player);
+			        dealerCardCount = dealerCardCount + 2;
+			        playerCardCount = playerCardCount + 2;
+
+                    if (player.calculateSum() === 21) { 
+                        document.getElementById("hit").disabled = true;
+                        canhit = false;
+                    }
+                    renderInitialDealerCards(dealerCard1, dealerCard2);
+
+                    renderCard(playerCard1, "your-cards");
+                    renderCard(playerCard2, "your-cards");
+                }
+
+        function Play() {
+
+            let dealerInitialCard = dealer.hand.head.val;
+            flipDealerCard(dealerInitialCard);
+
+            dealerDraw();
+
+            let dealersum = dealer.calculateSum();
+            let playersum = player.calculateSum();
+
+            document.getElementById("dealer-sum").innerHTML = dealersum;
+            document.getElementById("your-sum").innerHTML = playersum;
+
+            let resultText = "";
+            
+            if (playersum > 21) {
+                resultText = "You Busted. Dealer Wins";
+            }
+            else if (dealersum > 21) { 
+                resultText = "Dealer Busted. You Win";
+            }
+            else if (playersum === 21 && playerCardCount === 2 ) { 
+		        if (dealersum !== 21) 
+		        { 
+                   resultText = "BlackJack You Win";
+		        }
+		        else 
+		        {
+		            resultText = "Its a Tie";
+		        }
+            }
+            else if (dealersum === 21 && dealerCardCount === 2) {
+            	if (playersum !== 21) 
+	    	    {
+	    	        resultText = "BlackJack Dealer Wins";
+		        }
+		        else 
+		        {
+		            resultText = "Its a Tie";
+		        }
+            }
+	        else if (dealersum > playersum) { 
+                resultText = "Dealer Wins";
+            }
+            else if (playersum > dealersum) {
+                resultText = "You Win";
+            }
+
+            else
+            {
+                resultText = "Its a Tie";
+            }
+            
+            document.getElementById("results").innerText = resultText;
+
+            document.getElementById("hit").disabled = true;
+            document.getElementById("stay").disabled = true;
+            
+        }
+
+        function main() { 
+            incrementor = 0;
+            dealAceCount = 0;
+	        playerCardCount = 0;
+	        dealerCardCount = 0;
+            dealer = new Dealer();
+            player = new Player();
+            canhit = false;
+
+            deck.cards = NewDeck();
+
+            document.getElementById("dealer-cards").innerHTML = '';
+            document.getElementById("your-cards").innerHTML = '';
+            document.getElementById("dealer-sum").innerHTML = '';
+            document.getElementById("your-sum").innerHTML = '';
+            document.getElementById("results").innerHTML = '';
+
+            document.getElementById("hit").disabled = false;
+            document.getElementById("stay").disabled = false;
+
+            deck.shuffle();
+            console.log(deck.cards);
+
+            Deal();
+
+        }
+
+                
+    </script>
+</body>
+</html>
